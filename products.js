@@ -89,8 +89,8 @@ const MENU_ITEMS = [
     inStock: true,
     image: "images/kiss-flavoured-studded-condoms-pack-of-3.jpg",
     description: "Flavoured and studded pack of 3 condoms."
-  }
-{
+  },
+  {
     id: "fiesta-classic-condoms-pack-of-3",
     name: "Fiesta Classic Condoms (Pack of 3)",
     category: "Condoms",
@@ -220,7 +220,7 @@ const MENU_ITEMS = [
     image: "images/lydia-daily-oral-contraceptive-pill.jpg",
     description: "Daily oral contraceptive pill."
   },
-{
+  {
     id: "one-step-rapid-home-pregnancy-test-strip-or-cassette",
     name: "One-Step / Rapid Home Pregnancy Test Strip or Cassette",
     category: "Pregnancy Tests",
