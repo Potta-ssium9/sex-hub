@@ -121,6 +121,7 @@ textarea {
   height: 15px;
   object-fit: contain;
 }
+
 .container {
   max-width: 1080px;
   margin: 0 auto;
@@ -257,6 +258,7 @@ textarea {
   font-size: 0.92rem;
   color: var(--text-main);
 }
+
 .category-tabs {
   display: flex;
   gap: 8px;
@@ -399,6 +401,7 @@ textarea {
   background: #c7c2d1;
   cursor: not-allowed;
 }
+
 .out-badge {
   font-size: 0.72rem;
   font-weight: 700;
