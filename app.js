@@ -106,6 +106,7 @@ function selectCategory(cat) {
   renderCategoryTabs();
   renderProducts();
 }
+
 function renderPopularItems() {
   const row = document.getElementById("popularRow");
   if (!row) return;
