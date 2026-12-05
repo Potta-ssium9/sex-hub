@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-box { max-width: 760px; margin: 18px auto; padding: 16px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .btn-secondary { background: var(--primary); color: #fff; border: none; border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; border-radius: var(--radius-sm); padding: 7px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .status-msg { margin-top: 10px; font-size: 0.82rem; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-title">Store Admin Portal</div>
+      <a href="index.html" style="color:#fff;font-size:0.82rem;text-decoration:none;">Back to Store</a>
+    </div>
+  </header>
+
+  <div id="pinLockBox" class="admin-box">
+    <h2 style="margin-bottom:8px;">Enter Admin PIN</h2>
+    <input id="pinInput" class="form-control" type="password" placeholder="Enter PIN" style="margin-bottom:10px;" />
+    <button type="button" class="add-btn" onclick="unlockAdmin()">Unlock</button>
+    <p id="pinError" class="status-msg" style="color:var(--danger);"></p>
+  </div>
+
+  <div id="adminPanel" style="display:none;">
+    <div class="admin-box">
+      <h2 style="margin-bottom:10px;">GitHub Sync Settings</h2>
+      <div class="form-group">
+        <label class="form-label" for="ghOwner">GitHub Owner (Username/Org)</label>
+        <input id="ghOwner" class="form-control" type="text" placeholder="e.g. mustapha-dev" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ghRepo">Repository Name</label>
+        <input id="ghRepo" class="form-control" type="text" placeholder="e.g. sex-hub-store" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ghToken">GitHub Personal Access Token (Contents: Read & Write)</label>
+        <input id="ghToken" class="form-control" type="password" placeholder="github_pat_..." />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="saveGhSettings()">Save GitHub Settings</button>
+        <button type="button" class="btn-secondary" onclick="downloadProductsBackup()">Download products.js</button>
+      </div>
+      <div id="syncStatus" class="status-msg"></div>
+    </div>
+
+    <div class="admin-box">
+      <h2 id="formHeading" style="margin-bottom:10px;">Add / Edit Product</h2>
+      <input id="editIndex" type="hidden" value="-1" />
+      <div class="form-group">
+        <label class="form-label" for="prodName">Product Name</label>
+        <input id="prodName" class="form-control" type="text" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="prodCategory">Category</label>
+        <input id="prodCategory" class="form-control" type="text" placeholder="Condoms, Contraceptives, Pregnancy Tests, Lubricants, Stamina & Care" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="prodPrice">Price (GH₵)</label>
+        <input id="prodPrice" class="form-control" type="number" step="0.01" min="0" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="prodDesc">Description</label>
+        <input id="prodDesc" class="form-control" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="prodImagePath">Image Path (e.g., images/kiss-condoms-pack-of-3.jpg)</label>
+        <input id="prodImagePath" class="form-control" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="prodPhotoFile">Upload & Compress Photo (Max 600px, JPEG 0.82)</label>
+        <input id="prodPhotoFile" class="form-control" type="file" accept="image/*" />
+      </div>
+      <div style="display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
+        <label><input id="prodPopular" type="checkbox" /> Popular Item</label>
+        <label><input id="prodInStock" type="checkbox" checked /> In Stock</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="add-btn" onclick="saveProductItem()">Save Product & Sync GitHub</button>
+        <button type="button" class="btn-secondary" onclick="resetProductForm()">Clear Form</button>
+      </div>
+    </div>
+
+    <div class="admin-box">
+      <h2 style="margin-bottom:10px;">Catalog Items (<span id="itemCount">0</span>)</h2>
+      <div id="adminProductList"></div>
+    </div>
+  </div>
+<script src="products.js"></script>
+  <script>
+    const GH_PREFS_KEY = "sexhub_gh_prefs_v1";
+    let items = typeof MENU_ITEMS !== "undefined" ? JSON.parse(JSON.stringify(MENU_ITEMS)) : [];
+
+    function unlockAdmin() {
+      const val = document.getElementById("pinInput").value.trim();
+      const expected = (typeof STORE_CONFIG !== "undefined" && STORE_CONFIG.adminPin) ? STORE_CONFIG.adminPin : "MUSTAPHA";
+      if (val === expected) {
+        document.getElementById("pinLockBox").style.display = "none";
+        document.getElementById("adminPanel").style.display = "block";
+        loadGhPrefs();
+        renderAdminList();
+      } else {
+        document.getElementById("pinError").textContent = "Incorrect PIN.";
+      }
+    }
+
+    function loadGhPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GH_PREFS_KEY) || "{}");
+        if (saved.owner) document.getElementById("ghOwner").value = saved.owner;
+        if (saved.repo) document.getElementById("ghRepo").value = saved.repo;
+        if (saved.token) document.getElementById("ghToken").value = saved.token;
+      } catch (e) {}
+    }
+
+    function saveGhSettings() {
+      const prefs = {
+        owner: document.getElementById("ghOwner").value.trim(),
+        repo: document.getElementById("ghRepo").value.trim(),
+        token: document.getElementById("ghToken").value.trim()
+      };
+      localStorage.setItem(GH_PREFS_KEY, JSON.stringify(prefs));
+      setStatus("Saved GitHub settings locally.");
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("syncStatus");
+      el.style.color = isErr ? "var(--danger)" : "var(--success)";
+      el.textContent = msg;
+    }
+
+    function slugifyName(name) {
+      return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "product";
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 600;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            resolve(dataUrl.split(",")[1]);
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function fetchLatestSha(owner, repo, path, token) {
+      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const res = await fetch(apiUrl, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`GET ${path} failed (${res.status})`);
+      const data = await res.json();
+      return data.sha;
+    }
+
+    async function putGithubFile(owner, repo, path, base64Content, token, commitMsg) {
+      const sha = await fetchLatestSha(owner, repo, path, token);
+      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const body = { message: commitMsg, content: base64Content };
+      if (sha) body.sha = sha;
+      const res = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`PUT ${path} failed (${res.status})`);
+      return res.json();
+    }
+
+    function buildProductsJsSource() {
+      const cfg = JSON.stringify(STORE_CONFIG, null, 2);
+      const locs = JSON.stringify(LOCATIONS, null, 2);
+      const prods = JSON.stringify(items, null, 2);
+      return `const STORE_CONFIG = ${cfg};\n\nconst LOCATIONS = ${locs};\n\nconst MENU_ITEMS = ${prods};\n`;
+    }
+
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function downloadProductsBackup() {
+      const blob = new Blob([buildProductsJsSource()], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "products.js";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Downloaded products.js backup.");
+    }
+
+    async function saveProductItem() {
+      const name = document.getElementById("prodName").value.trim();
+      const category = document.getElementById("prodCategory").value.trim() || "Condoms";
+      const price = parseFloat(document.getElementById("prodPrice").value) || 0;
+      const description = document.getElementById("prodDesc").value.trim();
+      let imagePath = document.getElementById("prodImagePath").value.trim();
+      const popular = document.getElementById("prodPopular").checked;
+      const inStock = document.getElementById("prodInStock").checked;
+      const idx = parseInt(document.getElementById("editIndex").value, 10);
+      const fileInput = document.getElementById("prodPhotoFile");
+
+      const owner = document.getElementById("ghOwner").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+
+      if (!name) return setStatus("Product name is required.", true);
+
+      try {
+        if (fileInput.files && fileInput.files[0]) {
+          const b64Img = await compressImageFile(fileInput.files[0]);
+          if (!imagePath) imagePath = `images/${slugifyName(name)}.jpg`;
+          if (owner && repo && token) {
+            setStatus("Compressing & uploading image to GitHub...");
+            await putGithubFile(owner, repo, imagePath, b64Img, token, `Upload ${imagePath}`);
+          }
+        }
+
+        const entry = {
+          id: idx >= 0 && items[idx] ? items[idx].id : `${slugifyName(name)}-${Date.now().toString().slice(-4)}`,
+          name, category, price, popular, inStock,
+          image: imagePath || `images/${slugifyName(name)}.jpg`,
+          description
+        };
+
+        if (idx >= 0) items[idx] = entry;
+        else items.push(entry);
+
+        renderAdminList();
+        resetProductForm();
+
+        if (owner && repo && token) {
+          setStatus("Updating products.js on GitHub...");
+          await putGithubFile(owner, repo, "products.js", toBase64Utf8(buildProductsJsSource()), token, `Update ${name}`);
+          setStatus("Saved & synced to GitHub!");
+        } else {
+          setStatus("Saved locally. Add GitHub settings or click 'Download products.js'.");
+        }
+      } catch (err) {
+        setStatus(`Sync error: ${err.message}. Use 'Download products.js' as backup.`, true);
+      }
+    }
+
+    function editProductItem(idx) {
+      const p = items[idx];
+      if (!p) return;
+      document.getElementById("editIndex").value = idx;
+      document.getElementById("formHeading").textContent = `Edit: ${p.name}`;
+      document.getElementById("prodName").value = p.name;
+      document.getElementById("prodCategory").value = p.category;
+      document.getElementById("prodPrice").value = p.price;
+      document.getElementById("prodDesc").value = p.description || "";
+      document.getElementById("prodImagePath").value = p.image || "";
+      document.getElementById("prodPopular").checked = !!p.popular;
+      document.getElementById("prodInStock").checked = p.inStock !== false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetProductForm() {
+      document.getElementById("editIndex").value = "-1";
+      document.getElementById("formHeading").textContent = "Add / Edit Product";
+      document.getElementById("prodName").value = "";
+      document.getElementById("prodCategory").value = "";
+      document.getElementById("prodPrice").value = "";
+      document.getElementById("prodDesc").value = "";
+      document.getElementById("prodImagePath").value = "";
+      document.getElementById("prodPhotoFile").value = "";
+      document.getElementById("prodPopular").checked = false;
+      document.getElementById("prodInStock").checked = true;
+    }
+
+    async function toggleStock(idx) {
+      items[idx].inStock = !items[idx].inStock;
+      renderAdminList();
+      const owner = document.getElementById("ghOwner").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+      if (owner && repo && token) {
+        try {
+          await putGithubFile(owner, repo, "products.js", toBase64Utf8(buildProductsJsSource()), token, `Toggle stock: ${items[idx].name}`);
+          setStatus("Stock updated on GitHub.");
+        } catch (err) {
+          setStatus(`Stock error: ${err.message}`, true);
+        }
+      }
+    }
+
+    async function deleteProductItem(idx) {
+      const removed = items[idx];
+      if (!removed) return;
+      items.splice(idx, 1);
+      renderAdminList();
+      const owner = document.getElementById("ghOwner").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+      if (owner && repo && token) {
+        try {
+          await putGithubFile(owner, repo, "products.js", toBase64Utf8(buildProductsJsSource()), token, `Delete ${removed.name}`);
+          setStatus("Deleted & synced to GitHub.");
+        } catch (err) {
+          setStatus(`Delete error: ${err.message}`, true);
+        }
+      }
+    }
+
+    function renderAdminList() {
+      const wrap = document.getElementById("adminProductList");
+      document.getElementById("itemCount").textContent = items.length;
+      wrap.innerHTML = items.map((p, idx) => `
+        <div class="admin-row">
+          <div>
+            <strong>${p.name}</strong> — GH₵ ${Number(p.price).toFixed(2)}<br>
+            <small>${p.category} • ${p.inStock ? "In Stock" : "Out of Stock"}${p.popular ? " • Popular" : ""}</small>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="editProductItem(${idx})">Edit</button>
+            <button type="button" class="btn-secondary" onclick="toggleStock(${idx})">${p.inStock ? "Set Out" : "Set In"}</button>
+            <button type="button" class="btn-danger" onclick="deleteProductItem(${idx})">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>

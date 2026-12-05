@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SH Store — Discreet Campus Wellness</title>
+  <link id="faviconLink" rel="icon" href="images/favicon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e162b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SH Store" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <img id="brandLogo" class="brand-logo" src="images/logo.png" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <div id="brandTitle" class="brand-title">SEX HUB</div>
+          <div id="brandTagline" class="brand-tagline">Fast, Discreet UCC Delivery • 100% Plain Packaging</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="quick-exit-btn" onclick="quickExitStore()" title="Quick Exit">
+          <img id="quickExitImg" class="quick-exit-icon" src="images/quick-exit.png" alt="" onerror="this.style.display='none'" />
+          <span>Exit</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="banner-carousel" aria-label="Promotions">
+      <div id="bannerTrack" class="banner-track"></div>
+      <div id="bannerDots" class="banner-dots"></div>
+    </section>
+
+    <div class="discreet-strip">
+      <span id="discreetText">Delivered in plain, unbranded packaging for total privacy.</span>
+      <strong>18+</strong>
+    </div>
+
+    <section class="search-filter-bar">
+      <input id="searchInput" class="search-input" type="search" placeholder="Search condoms, postinor, pregnancy test, lube..." />
+      <div id="categoryTabs" class="category-tabs"></div>
+    </section>
+
+    <h2 class="section-heading">Popular on Campus</h2>
+    <section id="popularRow" class="popular-row"></section>
+
+    <h2 class="section-heading">All Products</h2>
+    <section id="productsGrid" class="products-grid"></section>
+  </main>
+<div id="floatingCartBar" class="floating-cart-bar hidden">
+    <div>
+      <strong id="cartCountText">0 items</strong> • <span id="cartTotalText">GH₵ 0.00</span>
+    </div>
+    <button type="button" class="cart-open-btn" onclick="openCheckoutModal()">View Cart & Order</button>
+  </div>
+
+  <div id="checkoutModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Checkout">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Your Order & WhatsApp Checkout</h3>
+        <button type="button" class="close-btn" onclick="closeCheckoutModal()">&times;</button>
+      </div>
+      <div id="cartItemsList"></div>
+      <div id="cartSummaryBox" style="margin:12px 0;"></div>
+
+      <form onsubmit="sendWhatsAppOrder(event)">
+        <div class="form-group">
+          <label class="form-label" for="customerAlias">Name or Discreet Nickname</label>
+          <input id="customerAlias" class="form-control" type="text" placeholder="e.g., Yaw / Discreet" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="customerPhone">WhatsApp / Phone Number</label>
+          <input id="customerPhone" class="form-control" type="tel" placeholder="055 000 0000" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="locationSelect">UCC / Cape Coast Delivery Area</label>
+          <select id="locationSelect" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="customLocation">Hostel / Room / Landmark (Optional)</label>
+          <input id="customLocation" class="form-control" type="text" placeholder="e.g., Valco Annex / Amamoma junction" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dropoffNote">Discreet Drop-Off Note (Optional)</label>
+          <input id="dropoffNote" class="form-control" type="text" placeholder="e.g., Call when at gate, plain bag please" />
+        </div>
+        <button type="submit" class="add-btn" style="width:100%;padding:12px;font-size:0.95rem;">
+          Send Order on WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="cookieAgePopup" class="cookie-age-popup" role="dialog" aria-label="18+ Age Confirmation">
+    <p style="font-size:0.84rem;margin-bottom:10px;">
+      <strong>18+ Age Notice:</strong> This store uses basic browser storage and sells sexual wellness products strictly for adults 18 and older.
+    </p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="quick-exit-btn" onclick="quickExitStore()">Exit</button>
+      <button type="button" class="add-btn" onclick="confirmAge18()">I am 18+ • Continue</button>
+    </div>
+  </div>
+
+  <div id="iosInstallBanner" class="ios-install-banner" role="region" aria-label="Add to Home Screen">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div>
+        <strong>Add to Home Screen (iPhone/iPad):</strong> Tap the <strong>Share</strong> icon in Safari, scroll down, and tap <strong>Add to Home Screen</strong>.
+      </div>
+      <button type="button" class="close-btn" onclick="dismissIosBanner()">&times;</button>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div>18+ Discreet Campus Wellness • Plain Packaging Guaranteed</div>
+    <a class="admin-tiny-link" href="admin.html">
+      <img id="adminIconImg" class="admin-tiny-icon" src="images/admin-icon.png" alt="" onerror="this.style.display='none'" />
+      <span>Admin</span>
+    </a>
+  </footer>
+
+  <script src="products.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
